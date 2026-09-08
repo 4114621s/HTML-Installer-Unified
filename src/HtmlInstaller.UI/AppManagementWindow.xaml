@@ -1,0 +1,49 @@
+<Window x:Class="HtmlInstaller.UI.AppManagementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ניהול יישום" Height="420" Width="560"
+        MinHeight="390" MinWidth="500"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        FlowDirection="RightToLeft"
+        Background="{StaticResource SurfacePageBrush}">
+    <Grid Margin="26">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal">
+            <Border Width="70" Height="70" CornerRadius="13" Background="{StaticResource SurfaceSunkenBrush}" Margin="0,0,0,0">
+                <Image x:Name="AppIcon" Width="58" Height="58" Stretch="Uniform"/>
+            </Border>
+            <StackPanel Margin="16,5,0,0" VerticalAlignment="Top">
+                <TextBlock x:Name="AppNameText" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource InkStrongBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="ניהול היישום" FontSize="13" Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0"/>
+            </StackPanel>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="14" Padding="22" Margin="0,20,0,18">
+            <StackPanel>
+                <TextBlock Text="קיצורי דרך" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource InkStrongBrush}"/>
+                <TextBlock Text="בחר היכן היישום יופיע." Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,12"/>
+                <CheckBox x:Name="DesktopShortcutCheckBox" Content="שולחן העבודה" Margin="0,5,0,5"/>
+                <CheckBox x:Name="StartMenuShortcutCheckBox" Content="תפריט התחל" Margin="0,5,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button Content="הסר יישום" Style="{StaticResource DangerButton}" Click="Remove_Click"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" FlowDirection="RightToLeft">
+                <Button Content="פתח" Click="Open_Click"/>
+                <Button Content="שמור" Style="{StaticResource PrimaryButton}" Click="Save_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

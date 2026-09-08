@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>HtmlInstaller.Runtime</RootNamespace>
+    <AssemblyName>HTML-Installer-Runtime</AssemblyName>
+    <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
+    <WebView2OfflineInstaller>$(MSBuildThisFileDirectory)..\..\vendor\WebView2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe</WebView2OfflineInstaller>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HtmlInstaller.Core\HtmlInstaller.Core.csproj" />
+    <ProjectReference Include="..\HtmlInstaller.Windows\HtmlInstaller.Windows.csproj" />
+    <ProjectReference Include="..\HtmlInstaller.UI\HtmlInstaller.UI.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
+  </ItemGroup>
+  <Target Name="EnsureWebView2OfflineInstaller" BeforeTargets="PrepareForBuild" Condition="'$(SkipWebView2OfflinePrepare)' != 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\tools\prepare-webview2.ps1&quot; -Destination &quot;$(WebView2OfflineInstaller)&quot;" />
+    <Error Condition="!Exists('$(WebView2OfflineInstaller)')" Text="WebView2 offline installer was not prepared." />
+  </Target>
+  <ItemGroup>
+    <EmbeddedResource Include="$(WebView2OfflineInstaller)" LogicalName="HtmlInstaller.Runtime.Resources.MicrosoftEdgeWebView2RuntimeInstallerX64.exe" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+  </ItemGroup>
+</Project>

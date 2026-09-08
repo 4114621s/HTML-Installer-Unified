@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>HtmlInstaller.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HtmlInstaller.Core\HtmlInstaller.Core.csproj" />
+    <ProjectReference Include="..\HtmlInstaller.Windows\HtmlInstaller.Windows.csproj" />
+  </ItemGroup>
+</Project>

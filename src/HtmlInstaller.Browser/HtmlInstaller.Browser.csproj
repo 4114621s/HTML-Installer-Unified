@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>HtmlInstaller.Browser</RootNamespace>
+    <AssemblyName>HTML-Installer-Browser</AssemblyName>
+    <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HtmlInstaller.Core\HtmlInstaller.Core.csproj" />
+    <ProjectReference Include="..\HtmlInstaller.Windows\HtmlInstaller.Windows.csproj" />
+    <ProjectReference Include="..\HtmlInstaller.UI\HtmlInstaller.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+  </ItemGroup>
+</Project>
