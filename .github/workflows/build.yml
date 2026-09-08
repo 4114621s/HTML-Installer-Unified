@@ -1,0 +1,44 @@
+name: Build Browser + Runtime
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build both compressed EXEs
+        shell: cmd
+        env:
+          CI: 'true'
+        run: BUILD-ALL.cmd
+
+      - name: Upload Browser EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTML-Installer-Browser-win-x64
+          path: release/HTML-Installer-Browser.exe
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload Runtime EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTML-Installer-Runtime-win-x64
+          path: release/HTML-Installer-Runtime.exe
+          if-no-files-found: error
+          compression-level: 0
