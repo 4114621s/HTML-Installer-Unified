@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private readonly SimpleLogger _logger;
     private readonly string? _focusAppId;
     private string? _selectedHtml;
+    private string? _previewIconPath;
     private IReadOnlyList<AppMetadata> _apps = [];
 
     public MainWindow(
@@ -35,6 +36,7 @@ public partial class MainWindow : Window
         ProductDescriptionText.Text = product.Description;
         EngineStatusText.Text = engine.EnvironmentSummary;
         FooterText.Text = $"{product.ProductName} · גרסה {ProductInfo.Version}";
+        _service.CleanupStalePreviews();
         RefreshApps();
         if (!string.IsNullOrWhiteSpace(_focusAppId))
         {
@@ -76,10 +78,12 @@ public partial class MainWindow : Window
             }
 
             PreviewIcon.Source = null;
+            _service.DeletePreviewIcon(_previewIconPath);
+            _previewIconPath = null;
             try
             {
-                var iconPath = _service.CreatePreviewIcon(path);
-                PreviewIcon.Source = LoadImageUnlocked(iconPath);
+                _previewIconPath = _service.CreatePreviewIcon(path);
+                PreviewIcon.Source = LoadImageUnlocked(_previewIconPath);
             }
             catch (Exception ex)
             {
@@ -100,18 +104,41 @@ public partial class MainWindow : Window
         if (_selectedHtml is null) return;
         try
         {
+            // Same name in this edition: update the existing app instead of
+            // silently creating a duplicate, unless the user asks for a copy.
+            var existing = _service.FindExistingByName(AppNameBox.Text);
+            AppMetadata? updateTarget = null;
+            if (existing is not null)
+            {
+                var choice = MessageBox.Show(this,
+                    $"כבר קיים יישום בשם \"{existing.Name}\".\n\n" +
+                    "כן — עדכן יישום קיים (הנתונים והקיצורים יישמרו)\n" +
+                    "לא — התקן כחדש (עותק נוסף)\n" +
+                    "ביטול — לא להתקין",
+                    _product.ProductName, MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                if (choice == MessageBoxResult.Cancel) return;
+                if (choice == MessageBoxResult.Yes) updateTarget = existing;
+            }
+
             SetBusy(true);
-            var app = await _service.InstallAsync(
-                _selectedHtml,
-                AppNameBox.Text,
-                DesktopShortcutCheckBox.IsChecked == true,
-                StartMenuShortcutCheckBox.IsChecked == true);
+            var app = updateTarget is not null
+                ? await _service.UpdateAsync(
+                    _selectedHtml,
+                    updateTarget,
+                    DesktopShortcutCheckBox.IsChecked == true,
+                    StartMenuShortcutCheckBox.IsChecked == true)
+                : await _service.InstallAsync(
+                    _selectedHtml,
+                    AppNameBox.Text,
+                    DesktopShortcutCheckBox.IsChecked == true,
+                    StartMenuShortcutCheckBox.IsChecked == true);
+            var verb = updateTarget is not null ? "עודכן" : "הותקן";
             ResetForm();
             RefreshApps();
             Tabs.SelectedItem = MyAppsTab;
             FocusApp(app.Id);
             var answer = MessageBox.Show(this,
-                $"\"{app.Name}\" הותקן בהצלחה.\n\nהיישום מופיע גם ברשימת האפליקציות המותקנות של Windows.\n\nלפתוח עכשיו?",
+                $"\"{app.Name}\" {verb} בהצלחה.\n\nהיישום מופיע גם ברשימת האפליקציות המותקנות של Windows.\n\nלפתוח עכשיו?",
                 _product.ProductName, MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (answer == MessageBoxResult.Yes) await _service.LaunchAsync(app);
         }
@@ -220,6 +247,8 @@ public partial class MainWindow : Window
     private void ResetForm()
     {
         _selectedHtml = null;
+        _service.DeletePreviewIcon(_previewIconPath);
+        _previewIconPath = null;
         SelectedFileText.Text = "לא נבחר קובץ";
         AppNameBox.Text = "";
         PreviewIcon.Source = null;
@@ -235,6 +264,13 @@ public partial class MainWindow : Window
         ChooseFileButton.IsEnabled = !busy;
         InstallButton.IsEnabled = !busy && _selectedHtml is not null && DependencyWarning.Visibility != Visibility.Visible;
         Cursor = busy ? System.Windows.Input.Cursors.Wait : null;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _service.DeletePreviewIcon(_previewIconPath);
+        _previewIconPath = null;
+        base.OnClosed(e);
     }
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
