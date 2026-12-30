@@ -4,10 +4,10 @@ HTML Installer Unified turns a self-contained local HTML file into a Windows app
 
 One shared source tree builds two separate Windows executables:
 
-- **Browser** — opens the installed HTML in Edge or Chrome app mode.
+- **Browser** — opens the installed HTML in Chromium app mode, in the user's default browser when it is Chromium-based (Edge, Chrome, Brave, Opera, Vivaldi), otherwise in Edge or Chrome.
 - **Runtime** — opens the installed HTML in a dedicated WebView2 window and bundles the official WebView2 Evergreen Standalone Installer for offline deployment when WebView2 is not already installed.
 
-> Public release: **v1.0.0**
+> Public release: **v1.0.1**
 >
 > The current application UI is Hebrew. Repository documentation and build tooling are in English.
 
@@ -16,6 +16,11 @@ One shared source tree builds two separate Windows executables:
 - One shared Core / Windows / UI codebase for both editions.
 - Each installed HTML app appears separately in **Windows Installed Apps** with its own name, icon, uninstall action, and Manage/Modify action.
 - During installation, the user can choose Desktop and/or Start Menu shortcuts.
+- Installing an HTML file with the same name as an existing app offers to **update the existing app** (keeping its data, shortcuts and registration) instead of silently creating a duplicate; installing as a separate copy remains possible.
+- The Browser edition pins the browser chosen at install time per app, so changing the Windows default browser later does not disconnect an app from its browser-profile data. Apps installed before 1.0.1 are pinned on first launch. The main browser profile is used on purpose, so filtering extensions still apply; app data therefore lives in that browser profile and is not removed when the app is uninstalled.
+- A second launch of a Runtime app focuses the already-open window instead of showing an error.
+- An old downloaded EXE cannot silently downgrade a newer installed engine; engine replacement is atomic with a backup.
+- Removing the last app also removes the now-empty Start Menu folders. WebView2 Runtime, when installed, remains as a shared Microsoft component.
 - Removing HTML Installer itself does **not** remove already-installed HTML apps. The shared engine remains only while installed apps still need it.
 - Runtime exposes only the app's isolated `content` folder to WebView2 and uses `DenyCors` for host-folder mapping.
 - Browser does not use Chromium PID tracking or a `running.lock`, avoiding false "app is still open" results caused by browser process reuse.
@@ -80,6 +85,9 @@ src/
   HtmlInstaller.Browser   Browser-specific launch engine
   HtmlInstaller.Runtime   WebView2-specific launch engine
 
+tests/
+  HtmlInstaller.Core.Tests  Dependency-free Core unit tests (dotnet run)
+
 tools/
   validate-source.ps1     Architecture and regression guardrails
   prepare-webview2.ps1    Downloads and verifies the official WebView2 offline installer
@@ -90,7 +98,13 @@ tools/
 
 ## GitHub Actions
 
-Every push and pull request runs a Windows build using the same `BUILD-ALL.cmd` used locally.
+Every push and pull request runs the Core tests and a Windows build using the same `BUILD-ALL.cmd` used locally.
+
+Run the Core tests locally with:
+
+```cmd
+dotnet run --project tests/HtmlInstaller.Core.Tests/HtmlInstaller.Core.Tests.csproj
+```
 
 The workflow uploads only two artifacts:
 
