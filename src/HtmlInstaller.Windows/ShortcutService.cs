@@ -52,6 +52,29 @@ public static class ShortcutService
         if (!string.IsNullOrWhiteSpace(path) && File.Exists(path)) File.Delete(path);
     }
 
+    /// <summary>Reads a shortcut's arguments, or null when unreadable. Used to find orphan shortcuts.</summary>
+    public static string? ReadArguments(string shortcutPath)
+    {
+        var shellType = Type.GetTypeFromProgID("WScript.Shell");
+        if (shellType is null) return null;
+        object? shell = null;
+        object? shortcutObject = null;
+        try
+        {
+            shell = Activator.CreateInstance(shellType)!;
+            dynamic dynamicShell = shell;
+            shortcutObject = dynamicShell.CreateShortcut(shortcutPath);
+            dynamic shortcut = shortcutObject;
+            return shortcut.Arguments as string;
+        }
+        catch { return null; }
+        finally
+        {
+            ReleaseCom(shortcutObject);
+            ReleaseCom(shell);
+        }
+    }
+
     public static string SanitizeFileName(string value)
     {
         value = value.Trim();

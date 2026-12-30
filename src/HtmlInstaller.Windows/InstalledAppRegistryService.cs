@@ -22,6 +22,7 @@ public sealed class InstalledAppRegistryService
 
     public void Register(AppMetadata app, string engineExecutable)
     {
+        AppIdValidator.Require(app.Id);
         var registryPath = GetRegistryPath(app.Id);
         using var key = Registry.CurrentUser.CreateSubKey(registryPath, true)
             ?? throw new InvalidOperationException("לא ניתן לרשום את היישום ברשימת האפליקציות של Windows.");
@@ -42,6 +43,11 @@ public sealed class InstalledAppRegistryService
 
     public void Remove(string appId)
     {
+        if (!AppIdValidator.IsValid(appId))
+        {
+            _logger.Write($"Refusing to remove Windows registration for invalid app id: {appId}");
+            return;
+        }
         try
         {
             Registry.CurrentUser.DeleteSubKeyTree(GetRegistryPath(appId), false);
