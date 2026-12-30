@@ -8,6 +8,8 @@ namespace HtmlInstaller.Runtime;
 
 public partial class App : Application
 {
+    private RuntimeSingleInstance? _singleInstance;
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -32,10 +34,24 @@ public partial class App : Application
                     return;
                 }
 
+                _singleInstance = RuntimeSingleInstance.TryAcquire(app.Id);
+                if (_singleInstance is null)
+                {
+                    // Already open: the existing window was asked to focus.
+                    Shutdown();
+                    return;
+                }
+
                 await new WebView2RuntimeService(logger).EnsureInstalledAsync();
                 var window = new RuntimeAppWindow(app, paths, logger);
+                window.AttachFocusSignal(_singleInstance.FocusEvent);
                 MainWindow = window;
-                window.Closed += (_, _) => Shutdown();
+                window.Closed += (_, _) =>
+                {
+                    _singleInstance?.Dispose();
+                    _singleInstance = null;
+                    Shutdown();
+                };
                 window.Show();
                 return;
             }
@@ -46,7 +62,19 @@ public partial class App : Application
                 var app = service.Get(uninstallAppId);
                 if (app is null)
                 {
-                    service.RemoveWindowsRegistration(uninstallAppId);
+                    // Missing/corrupt metadata: clean registration, shortcuts
+                    // and data folder by id instead of leaving an orphan.
+                    // An invalid id deletes nothing (validated in the service).
+                    if (AppIdValidator.IsValid(uninstallAppId))
+                    {
+                        var quietOrphan = e.Args.Any(x => x.Equals("--quiet", StringComparison.OrdinalIgnoreCase));
+                        if (quietOrphan || MessageBox.Show(
+                                "להסיר את שאריות היישום?\n\nקובץ ה-HTML המקורי שממנו הותקן היישום לא יימחק.",
+                                "הסרת יישום", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                        {
+                            service.RemoveOrphan(uninstallAppId);
+                        }
+                    }
                     Shutdown();
                     return;
                 }
