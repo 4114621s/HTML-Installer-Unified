@@ -23,6 +23,7 @@ public sealed class MetadataStore
 
     public async Task SaveAsync(AppMetadata app)
     {
+        AppIdValidator.Require(app.Id);
         app.UpdatedAt = DateTimeOffset.Now;
         Directory.CreateDirectory(_paths.GetAppFolder(app.Id));
         var json = JsonSerializer.Serialize(app, JsonOptions);
@@ -34,6 +35,7 @@ public sealed class MetadataStore
 
     public void Save(AppMetadata app)
     {
+        AppIdValidator.Require(app.Id);
         app.UpdatedAt = DateTimeOffset.Now;
         Directory.CreateDirectory(_paths.GetAppFolder(app.Id));
         var json = JsonSerializer.Serialize(app, JsonOptions);
@@ -53,7 +55,15 @@ public sealed class MetadataStore
             try
             {
                 var app = JsonSerializer.Deserialize<AppMetadata>(File.ReadAllText(file), JsonOptions);
-                if (app is not null && !string.IsNullOrWhiteSpace(app.Id)) result.Add(app);
+                // Skip corrupt or tampered metadata: the id must be a GUID
+                // and must match the folder it lives in, otherwise the app
+                // is treated as an orphan and handled by RemoveOrphan.
+                var folderId = Path.GetFileName(Path.GetDirectoryName(file));
+                if (app is not null && AppIdValidator.IsValid(app.Id) &&
+                    string.Equals(app.Id, folderId, StringComparison.OrdinalIgnoreCase))
+                    result.Add(app);
+                else
+                    _logger.Write($"Skipping metadata with invalid or mismatched id: {file}");
             }
             catch (Exception ex)
             {
@@ -66,11 +76,19 @@ public sealed class MetadataStore
 
     public AppMetadata? Load(string id)
     {
+        if (!AppIdValidator.IsValid(id))
+        {
+            _logger.Write($"Refusing to load metadata for invalid app id: {id}");
+            return null;
+        }
         try
         {
             var path = _paths.GetMetadataPath(id);
             if (!File.Exists(path)) return null;
-            return JsonSerializer.Deserialize<AppMetadata>(File.ReadAllText(path), JsonOptions);
+            var app = JsonSerializer.Deserialize<AppMetadata>(File.ReadAllText(path), JsonOptions);
+            return app is not null && string.Equals(app.Id, id, StringComparison.OrdinalIgnoreCase)
+                ? app
+                : null;
         }
         catch (Exception ex)
         {
@@ -81,6 +99,7 @@ public sealed class MetadataStore
 
     public void DeleteData(string id)
     {
+        AppIdValidator.Require(id);
         var folder = _paths.GetAppFolder(id);
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
     }

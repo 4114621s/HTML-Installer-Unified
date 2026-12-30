@@ -21,14 +21,17 @@ public sealed class ProductPaths
     public string InstalledExePath => Path.Combine(InstallFolder, Product.ExecutableName);
 
     public string ManagerStartShortcutPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
-        "Programs", "HTML Installer", Product.ProductName + ".lnk");
+        ManagerStartMenuFolder, Product.ProductName + ".lnk");
 
-    public string AppStartMenuFolder => Path.Combine(
+    public string ManagerStartMenuFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
-        "Programs", "HTML Installer", Product.Id, "Apps");
+        "Programs", "HTML Installer");
 
-    public string GetAppFolder(string id) => Path.Combine(AppsRoot, id);
+    public string EditionStartMenuFolder => Path.Combine(ManagerStartMenuFolder, Product.Id);
+
+    public string AppStartMenuFolder => Path.Combine(EditionStartMenuFolder, "Apps");
+
+    public string GetAppFolder(string id) => Path.Combine(AppsRoot, AppIdValidator.Require(id));
     public string GetMetadataPath(string id) => Path.Combine(GetAppFolder(id), "metadata.json");
     public string GetAppContentFolder(string id) => Path.Combine(GetAppFolder(id), "content");
     public string GetAppHtmlPath(string id) => Path.Combine(GetAppContentFolder(id), "app.html");

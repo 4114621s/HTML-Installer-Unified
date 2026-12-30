@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>HtmlInstaller.Core</RootNamespace>
+    <!-- Multi-target so the pure Core logic can be unit-tested on any OS;
+         the Windows editions consume the net10.0-windows build. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net10.0-windows</TargetFrameworks>
   </PropertyGroup>
 </Project>
