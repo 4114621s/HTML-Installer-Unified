@@ -1,5 +1,22 @@
 # HTML Installer Unified
 
+## Download / הורדה
+
+**[Download the latest release](https://github.com/4114621s/HTML-Installer-Unified/releases/latest)**
+
+כלי חינמי שהופך קובץ HTML עצמאי ליישום Windows רגיל: אייקון משלו, קיצורי דרך בשולחן העבודה ובתפריט התחל, רישום נפרד ב"יישומים מותקנים" והסרה נקייה. מתאים לכל מי שיש לו קובץ HTML שעובד לבד ורוצה אותו כמו תוכנה אמיתית, בלי שרת ובלי חשבון.
+
+שתי מהדורות להורדה:
+
+- **HTML-Installer-Browser.exe** — היישום נפתח כחלון אפליקציה בדפדפן ברירת המחדל (Chrome, Edge, Brave ודומיהם), בפרופיל הראשי, כך שתוספי סינון ממשיכים לעבוד.
+- **HTML-Installer-Runtime.exe** — היישום נפתח בחלון עצמאי משלו (WebView2), כולל מתקין WebView2 לעבודה בלי אינטרנט.
+
+הקבצים אינם חתומים בחתימה דיגיטלית, לכן Windows עלול להציג אזהרת SmartScreen. כדי להמשיך: **More info > Run anyway**. תקינות הקבצים ניתנת לאימות מול `SHA256SUMS.txt` בדף ההורדה.
+
+רישיון: [MIT](LICENSE) — חופשי לשימוש, שינוי והפצה, עם שמירת שם היוצר.
+
+---
+
 HTML Installer Unified turns a self-contained local HTML file into a Windows app-like experience.
 
 One shared source tree builds two separate Windows executables:
