@@ -21,6 +21,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Run Core tests
+        run: dotnet run --project tests/HtmlInstaller.Core.Tests/HtmlInstaller.Core.Tests.csproj -c Release
+
       - name: Build both compressed EXEs
         shell: cmd
         env:
