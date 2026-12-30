@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - main
+    paths:
+      - '.github/release-trigger.txt'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, for example v1.0.1'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="$(tr -d '[:space:]' < .github/release-trigger.txt)"
+          fi
+          if ! echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Invalid release tag: $TAG" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Releasing $TAG"
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run Core tests
+        run: dotnet run --project tests/HtmlInstaller.Core.Tests/HtmlInstaller.Core.Tests.csproj -c Release
+
+      - name: Build both compressed EXEs
+        shell: cmd
+        env:
+          CI: 'true'
+        run: BUILD-ALL.cmd
+
+      - name: Compute SHA256 checksums
+        shell: bash
+        run: |
+          cd release
+          sha256sum HTML-Installer-Browser.exe HTML-Installer-Runtime.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Write release notes
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          cat > release-notes.md <<EOF
+          # HTML Installer $TAG
+
+          כלי חינמי שהופך קובץ HTML עצמאי ליישום Windows רגיל: אייקון משלו, קיצורי דרך בשולחן העבודה ובתפריט התחל, רישום נפרד ב"יישומים מותקנים" והסרה נקייה. בלי שרת, בלי חשבון, עובד גם בלי אינטרנט.
+
+          ## איזו מהדורה להוריד?
+
+          - **HTML-Installer-Browser.exe** — היישום נפתח כחלון אפליקציה בדפדפן ברירת המחדל שלכם (אם הוא Chrome, Edge, Brave או דומה), בפרופיל הראשי, כך שתוספי סינון ממשיכים לעבוד. קל ומהיר.
+          - **HTML-Installer-Runtime.exe** — היישום נפתח בחלון עצמאי משלו (WebView2), מנותק מהדפדפן, וכולל מתקין WebView2 לעבודה בלי אינטרנט. מתאים למי שרוצה חלון נפרד לגמרי.
+
+          ## מה חדש ב-1.0.1
+
+          - התקנה חוזרת של אותו HTML מציעה **עדכון של היישום הקיים** במקום יצירת כפילות, עם שמירת נתונים וקיצורים.
+          - מהדורת Browser נפתחת ב**דפדפן ברירת המחדל** החכם, והבחירה מקובעת לכל יישום כדי שנתונים לא יתנתקו.
+          - פתיחה שנייה של יישום Runtime ממקדת את החלון הפתוח במקום להציג שגיאה.
+          - ניקוי שאריות וקבצים זמניים, סקריפט ניקוי בטוח גם לשם משתמש עברי ב-Windows.
+          - הגנות בטיחות: אימות מזהי יישום, טיפול בהגדרות פגומות, מניעת שדרוג לאחור של המנהל.
+          - בדיקות אוטומטיות חדשות ורישיון MIT.
+
+          ## אזהרת Windows (SmartScreen)
+
+          הקבצים אינם חתומים בחתימה דיגיטלית, לכן Windows עלול להציג אזהרת "Windows protected your PC". כדי להמשיך: לחצו **More info** ואז **Run anyway**. אפשר לוודא את תקינות הקבצים מול SHA256SUMS.txt המצורף.
+
+          ## רישיון
+
+          MIT — חופשי לשימוש, שינוי והפצה, עם שמירת שם היוצר. ראו LICENSE במאגר.
+          EOF
+          cat release-notes.md
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release/HTML-Installer-Browser.exe \
+              release/HTML-Installer-Runtime.exe \
+              release/SHA256SUMS.txt \
+              --clobber
+            gh release edit "$TAG" --title "HTML Installer $TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" \
+              release/HTML-Installer-Browser.exe \
+              release/HTML-Installer-Runtime.exe \
+              release/SHA256SUMS.txt \
+              --target "$GITHUB_SHA" \
+              --title "HTML Installer $TAG" \
+              --notes-file release-notes.md
+          fi
