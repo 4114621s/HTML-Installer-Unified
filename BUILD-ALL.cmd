@@ -6,7 +6,7 @@ set "BROWSER_DIR=%TEMP%\HTMLInstaller-Browser-%RANDOM%-%RANDOM%"
 set "RUNTIME_DIR=%TEMP%\HTMLInstaller-Runtime-%RANDOM%-%RANDOM%"
 
  echo ============================================================
- echo HTML Installer 1.0.0 - Browser + Runtime
+ echo HTML Installer 1.0.1 - Browser + Runtime
  echo One source tree, two compressed EXEs
  echo ============================================================
  echo.
@@ -66,7 +66,7 @@ rmdir /s /q "%RUNTIME_DIR%" >nul 2>nul
 
  echo.
  echo ============================================================
- echo DONE - version 1.0.0
+ echo DONE - version 1.0.1
  echo Only these distribution files were produced:
  echo   release\HTML-Installer-Browser.exe
  echo   release\HTML-Installer-Runtime.exe

@@ -13,6 +13,7 @@ public partial class RuntimeAppWindow : Window
     private readonly SimpleLogger _logger;
     private string _appHost = "";
     private FileStream? _runningLock;
+    private RegisteredWaitHandle? _focusWait;
 
     public RuntimeAppWindow(AppMetadata app, ProductPaths paths, SimpleLogger logger)
     {
@@ -36,6 +37,27 @@ public partial class RuntimeAppWindow : Window
             }
         }
         catch { }
+    }
+
+    /// <summary>Brings this window to the front when a second launch signals it.</summary>
+    public void AttachFocusSignal(EventWaitHandle focusEvent)
+    {
+        _focusWait = ThreadPool.RegisterWaitForSingleObject(
+            focusEvent,
+            (_, _) => Dispatcher.Invoke(() =>
+            {
+                focusEvent.Reset();
+                if (WindowState == WindowState.Minimized)
+                    WindowState = WindowState.Normal;
+                Show();
+                Activate();
+                Topmost = true;
+                Topmost = false;
+                Focus();
+            }),
+            null,
+            Timeout.Infinite,
+            executeOnlyOnce: false);
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
@@ -112,6 +134,8 @@ public partial class RuntimeAppWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        try { _focusWait?.Unregister(null); } catch { }
+        _focusWait = null;
         try { _runningLock?.Dispose(); } catch { }
         _runningLock = null;
         base.OnClosed(e);

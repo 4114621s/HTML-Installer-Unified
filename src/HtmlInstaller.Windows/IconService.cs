@@ -44,15 +44,57 @@ public sealed class IconService
         source ??= CreateDefaultBitmap();
         var pngs = Sizes.Select(size => EncodePng(Resize(source, size))).ToArray();
         WriteIco(icoPath, pngs, Sizes);
-        File.WriteAllBytes(Path.Combine(appFolder, "icon-256.png"), EncodePng(Resize(source, 256)));
         return icoPath;
     }
 
     public string CreatePreviewIcon(string sourceHtmlPath, IReadOnlyList<string> hrefs)
     {
         Directory.CreateDirectory(_paths.PreviewRoot);
+        CleanupStalePreviews();
         var folder = Path.Combine(_paths.PreviewRoot, Guid.NewGuid().ToString("N"));
         return CreateIcon(sourceHtmlPath, hrefs, folder);
+    }
+
+    /// <summary>Deletes the preview folder that contains a preview icon.</summary>
+    public void DeletePreviewIcon(string? previewIconPath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(previewIconPath)) return;
+            var folder = Path.GetDirectoryName(Path.GetFullPath(previewIconPath));
+            var root = Path.GetFullPath(_paths.PreviewRoot);
+            if (folder is not null &&
+                folder.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
+                Directory.Exists(folder))
+                Directory.Delete(folder, true);
+        }
+        catch (Exception ex)
+        {
+            _logger.Write("Unable to delete preview icon folder", ex);
+        }
+    }
+
+    /// <summary>Removes preview folders older than a day (leaked by older versions or crashes).</summary>
+    public void CleanupStalePreviews()
+    {
+        try
+        {
+            if (!Directory.Exists(_paths.PreviewRoot)) return;
+            var cutoff = DateTime.UtcNow.AddDays(-1);
+            foreach (var folder in Directory.EnumerateDirectories(_paths.PreviewRoot))
+            {
+                try
+                {
+                    if (Directory.GetLastWriteTimeUtc(folder) < cutoff)
+                        Directory.Delete(folder, true);
+                }
+                catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Write("Unable to clean stale preview folders", ex);
+        }
     }
 
     private static byte[]? ResolveIconBytes(string htmlPath, string href)

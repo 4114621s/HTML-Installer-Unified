@@ -1,10 +1,51 @@
+using HtmlInstaller.Core;
 using Microsoft.Win32;
 
 namespace HtmlInstaller.Windows;
 
 public static class BrowserLocator
 {
-    public static string? Find()
+    /// <summary>
+    /// Preferred browser for opening installed HTML apps: the user's
+    /// default browser when it is Chromium-based (so filtering extensions
+    /// and the user's own profile settings apply), otherwise Edge, then
+    /// Chrome. Firefox has no app mode, so it is never chosen here.
+    /// </summary>
+    public static string? FindPreferred()
+    {
+        var defaultBrowser = FindDefaultChromiumBrowser();
+        if (defaultBrowser is not null) return defaultBrowser;
+        return FindFallback();
+    }
+
+    /// <summary>Edge first, then Chrome. Kept for compatibility.</summary>
+    public static string? Find() => FindPreferred();
+
+    public static string? FindDefaultChromiumBrowser()
+    {
+        try
+        {
+            using var userChoice = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice");
+            var progId = userChoice?.GetValue("ProgId") as string;
+            if (!BrowserProgIdClassifier.IsChromiumProgId(progId)) return null;
+
+            using var commandKey = Registry.ClassesRoot.OpenSubKey($@"{progId}\shell\open\command");
+            var command = commandKey?.GetValue(null) as string;
+            var executable = BrowserProgIdClassifier.ParseExecutableFromOpenCommand(command);
+            if (executable is not null &&
+                BrowserProgIdClassifier.IsChromiumExecutable(executable) &&
+                File.Exists(executable))
+                return executable;
+        }
+        catch
+        {
+            // Registry shape varies; fall through to the Edge/Chrome search.
+        }
+        return null;
+    }
+
+    public static string? FindFallback()
     {
         var registryCandidates = new[]
         {
@@ -37,6 +78,9 @@ public static class BrowserLocator
         var file = Path.GetFileName(executable);
         if (file.Equals("msedge.exe", StringComparison.OrdinalIgnoreCase)) return "Microsoft Edge";
         if (file.Equals("chrome.exe", StringComparison.OrdinalIgnoreCase)) return "Google Chrome";
+        if (file.Equals("brave.exe", StringComparison.OrdinalIgnoreCase)) return "Brave";
+        if (file.Equals("opera.exe", StringComparison.OrdinalIgnoreCase)) return "Opera";
+        if (file.Equals("vivaldi.exe", StringComparison.OrdinalIgnoreCase)) return "Vivaldi";
         return Path.GetFileNameWithoutExtension(executable);
     }
 

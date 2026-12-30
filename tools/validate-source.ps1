@@ -31,8 +31,11 @@ if (Select-String -Path $browserEngine -Pattern 'running.lock' -SimpleMatch -Qui
 }
 
 $manager = Join-Path $Source 'HtmlInstaller.Windows\ManagerInstallationService.cs'
-if (-not (Select-String -Path $manager -Pattern 'File.Copy(currentExe, _paths.InstalledExePath, true)' -SimpleMatch -Quiet)) {
-    Fail 'Manager EXE-only copy rule is missing.'
+if (-not (Select-String -Path $manager -Pattern 'CopyExeAtomically(currentExe, _paths.InstalledExePath)' -SimpleMatch -Quiet)) {
+    Fail 'Manager EXE-only atomic copy rule is missing.'
+}
+if (Select-String -Path $manager -Pattern 'File.Copy(currentExe, _paths.InstalledExePath, true)' -SimpleMatch -Quiet) {
+    Fail 'Manager must copy atomically via temp file and rename, not overwrite in place.'
 }
 if (-not (Select-String -Path $manager -Pattern 'installedAppCount > 0 || IsManagerRegistered' -SimpleMatch -Quiet)) {
     Fail 'Shared engine cleanup is not protected while installed apps still exist.'

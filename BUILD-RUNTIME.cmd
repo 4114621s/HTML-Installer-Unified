@@ -5,7 +5,7 @@ cd /d "%~dp0"
 set "PUBLISH_DIR=%TEMP%\HTMLInstaller-Runtime-%RANDOM%-%RANDOM%"
 
  echo ============================================================
- echo HTML Installer 1.0.0 - Runtime only
+ echo HTML Installer 1.0.1 - Runtime only
  echo Output: release\HTML-Installer-Runtime.exe
  echo ============================================================
  echo.
