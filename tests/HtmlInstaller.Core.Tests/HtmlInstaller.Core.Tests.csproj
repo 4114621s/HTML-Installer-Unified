@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>HtmlInstaller.Core.Tests</RootNamespace>
+    <!-- Neutral TFM so the pure Core logic can be tested on any OS.
+         Directory.Build.props defaults to net10.0-windows; override here. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyVersion>1.0.1.0</AssemblyVersion>
+    <FileVersion>1.0.1.0</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HtmlInstaller.Core\HtmlInstaller.Core.csproj" />
+  </ItemGroup>
+</Project>
